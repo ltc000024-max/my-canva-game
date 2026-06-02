@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>樂活腦力大作戰 - 高齡長者益智遊戲</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 繽紛紙花特效庫 -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <style>
+    /* 適合長者的圓潤與溫暖風格 */
+    body {
+      font-family: "Microsoft JhengHei", "微軟正黑體", system-ui, -apple-system, sans-serif;
+      background-color: #fefaf4; /* 溫暖的杏白色背景，減少眼睛疲勞 */
+    }
+    .custom-shadow {
+      box-shadow: 0 10px 25px -5px rgba(180, 83, 9, 0.15), 0 8px 10px -6px rgba(180, 83, 9, 0.1);
+    }
+    /* 讓過渡動畫平滑 */
+    .transition-all {
+      transition: all 0.3s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-12">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-amber-500 text-white py-4 px-6 shadow-md sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+      <div class="flex items-center gap-3">
+        <span class="text-4xl">👴👵</span>
+        <div>
+          <h1 class="text-2xl md:text-3xl font-extrabold tracking-wide">樂活腦力大作戰</h1>
+          <p class="text-xs md:text-sm text-amber-100 font-medium">高齡長者專屬 · 趣味思維健身房</p>
+        </div>
+      </div>
+      
+      <!-- 字體調整與全域控制 -->
+      <div class="flex items-center gap-3 bg-amber-600/50 p-2 rounded-xl">
+        <span class="text-sm font-bold">字體大小：</span>
+        <button onclick="changeFontSize(-2)" class="bg-white text-amber-700 font-bold px-3 py-1 rounded-lg text-lg hover:bg-amber-100 active:scale-95 transition-all">A-</button>
+        <span id="font-size-indicator" class="text-lg font-extrabold min-w-[2.5rem] text-center">正常</span>
+        <button onclick="changeFontSize(2)" class="bg-white text-amber-700 font-bold px-3 py-1 rounded-lg text-lg hover:bg-amber-100 active:scale-95 transition-all">A+</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 遊戲切換標籤頁 (Tabs) -->
+  <div class="max-w-6xl mx-auto w-full px-4 mt-6">
+    <div class="grid grid-cols-2 gap-4 bg-amber-100 p-2 rounded-2xl">
+      <button id="tab-game1" onclick="switchGame(1)" class="py-4 px-4 rounded-xl text-center font-extrabold text-xl md:text-2xl transition-all flex flex-col md:flex-row items-center justify-center gap-2 bg-amber-500 text-white shadow-md">
+        <span>🧩</span> 詞語接龍
+      </button>
+      <button id="tab-game2" onclick="switchGame(2)" class="py-4 px-4 rounded-xl text-center font-extrabold text-xl md:text-2xl transition-all flex flex-col md:flex-row items-center justify-center gap-2 text-amber-800 hover:bg-amber-200/50">
+        <span>🗣️</span> 語音語義聯想
+      </button>
+    </div>
+  </div>
+
+  <!-- 主要遊玩區 -->
+  <main class="flex-grow max-w-6xl mx-auto w-full px-4 mt-6">
+    
+    <!-- 遊戲 1: 詞語接龍 -->
+    <div id="game1-container" class="space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- 左側控制面板 (計時與功能) -->
+        <div class="lg:col-span-4 bg-white p-6 rounded-3xl custom-shadow border-2 border-emerald-100 flex flex-col justify-between space-y-6">
+          <div>
+            <div class="flex items-center gap-2 mb-3">
+              <span class="text-2xl">⏱️</span>
+              <h3 class="text-xl font-bold text-emerald-800">第一關：接龍計時器</h3>
+            </div>
+            
+            <!-- 時間選擇器 -->
+            <div class="grid grid-cols-2 gap-2 mb-4">
+              <button onclick="setTimer(1, 300)" class="time-btn-1 py-2 px-3 rounded-xl border-2 border-emerald-200 text-emerald-800 font-bold text-lg hover:bg-emerald-50 active:bg-emerald-100 transition-all bg-emerald-100" id="t1-300">5 分鐘</button>
+              <button onclick="setTimer(1, 600)" class="time-btn-1 py-2 px-3 rounded-xl border-2 border-emerald-200 text-emerald-800 font-bold text-lg hover:bg-emerald-50 active:bg-emerald-100 transition-all" id="t1-600">10 分鐘</button>
+              <button onclick="setTimer(1, 900)" class="time-btn-1 py-2 px-3 rounded-xl border-2 border-emerald-200 text-emerald-800 font-bold text-lg hover:bg-emerald-50 active:bg-emerald-100 transition-all" id="t1-900">15 分鐘</button>
+              <button onclick="openCustomTimeModal(1)" class="time-btn-1 py-2 px-3 rounded-xl border-2 border-emerald-200 text-emerald-800 font-bold text-lg hover:bg-emerald-50 active:bg-emerald-100 transition-all" id="t1-custom">✏️ 自訂</button>
+            </div>
+
+            <!-- 計時倒數顯示 -->
+            <div class="bg-emerald-50 rounded-2xl p-4 text-center border border-emerald-200">
+              <p class="text-sm text-emerald-700 font-bold">剩餘時間</p>
+              <p id="timer-display-1" class="text-5xl font-mono font-black text-emerald-600 my-1">05:00</p>
+              <div class="flex gap-2 justify-center mt-2">
+                <button id="play-btn-1" onclick="toggleTimer(1)" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-4 py-2 rounded-xl text-md flex items-center gap-1 active:scale-95 transition-all shadow-sm">
+                  <span id="play-icon-1">▶️</span> <span id="play-text-1">開始計時</span>
+                </button>
+                <button onclick="resetTimer(1)" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-2 rounded-xl text-md active:scale-95 transition-all">
+                  🔄 重設
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 說明 -->
+          <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 text-amber-900">
+            <h4 class="font-bold text-lg mb-1">💡 詞語接龍規則：</h4>
+            <p class="text-md leading-relaxed" id="rules-text-1">
+              看看畫面上出現什麼詞，輸入下一個詞。下一個詞的<span class="underline decoration-wavy decoration-amber-500 font-extrabold">第一個字</span>，要和前一個詞的<span class="underline decoration-wavy decoration-amber-500 font-extrabold">最後一個字</span>（或同音字）一樣喔！
+            </p>
+          </div>
+        </div>
+
+        <!-- 右側遊戲主畫面 -->
+        <div class="lg:col-span-8 bg-white p-6 md:p-8 rounded-3xl custom-shadow border-2 border-emerald-100 flex flex-col justify-between min-h-[450px]">
+          
+          <!-- 題目生成區 -->
+          <div class="text-center space-y-4">
+            <span class="text-md font-bold text-emerald-700 bg-emerald-50 px-4 py-1.5 rounded-full border border-emerald-200">當前起始題目</span>
+            <div class="flex items-center justify-center gap-4 mt-2">
+              <span id="prompt-word-1" class="text-5xl md:text-6xl font-extrabold text-slate-800 tracking-wider">窗戶</span>
+              <button onclick="speakCurrentPrompt(1)" class="bg-emerald-100 hover:bg-emerald-200 text-emerald-800 p-3 rounded-full text-2xl active:scale-90 transition-all title="語音讀音"">
+                🔊
+              </button>
+            </div>
+            <div>
+              <button onclick="generateNewPrompt(1)" class="bg-amber-400 hover:bg-amber-500 text-amber-950 font-black px-6 py-3 rounded-2xl text-xl shadow-md active:scale-95 transition-all flex items-center gap-2 mx-auto">
+                🎲 換個新題目
+              </button>
+            </div>
+          </div>
+
+          <!-- 輸入區 -->
+          <div class="my-8 bg-emerald-50/50 p-6 rounded-2xl border border-dashed border-emerald-300 space-y-4">
+            <div class="flex flex-col md:flex-row gap-3">
+              <input type="text" id="user-input-1" placeholder="請在這裡輸入接龍詞語..." class="flex-grow p-4 text-2xl border-2 border-emerald-300 rounded-2xl focus:outline-none focus:border-emerald-500 shadow-sm" onkeydown="if(event.key==='Enter') submitWordChain()">
+              <button onclick="submitWordChain()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold px-8 py-4 rounded-2xl text-xl shadow-md active:scale-95 transition-all">
+                確認送出
+              </button>
+            </div>
+            <p id="feedback-message-1" class="text-center text-lg font-bold min-h-[2rem] text-slate-600"></p>
+          </div>
+
+          <!-- 已接龍歷史紀錄 -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center">
+              <h4 class="text-lg font-bold text-slate-700">🧩 我們的接龍隊伍：</h4>
+              <span class="bg-emerald-500 text-white font-bold px-3 py-1 rounded-full text-md" id="chain-count-1">累計：0 個詞</span>
+            </div>
+            <div id="chain-history-1" class="flex flex-wrap gap-2 items-center p-4 bg-slate-50 rounded-2xl border border-slate-200 min-h-[80px] max-h-[160px] overflow-y-auto">
+              <span class="text-slate-400 text-md">等待您輸入第一個詞來開始接龍...</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- 遊戲 2: 語音、語義聯想 -->
+    <div id="game2-container" class="space-y-6 hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        
+        <!-- 左側控制面板 (計時與功能) -->
+        <div class="lg:col-span-4 bg-white p-6 rounded-3xl custom-shadow border-2 border-orange-100 flex flex-col justify-between space-y-6">
+          <div>
+            <div class="flex items-center gap-2 mb-3">
+              <span class="text-2xl">⏱️</span>
+              <h3 class="text-xl font-bold text-orange-800">第二關：聯想計時器</h3>
+            </div>
+            
+            <!-- 時間選擇器 -->
+            <div class="grid grid-cols-2 gap-2 mb-4">
+              <button onclick="setTimer(2, 180)" class="time-btn-2 py-2 px-3 rounded-xl border-2 border-orange-200 text-orange-800 font-bold text-lg hover:bg-orange-50 active:bg-orange-100 transition-all bg-orange-100" id="t2-180">3 分鐘</button>
+              <button onclick="setTimer(2, 300)" class="time-btn-2 py-2 px-3 rounded-xl border-2 border-orange-200 text-orange-800 font-bold text-lg hover:bg-orange-50 active:bg-orange-100 transition-all" id="t2-300">5 分鐘</button>
+              <button onclick="setTimer(2, 600)" class="time-btn-2 py-2 px-3 rounded-xl border-2 border-orange-200 text-orange-800 font-bold text-lg hover:bg-orange-50 active:bg-orange-100 transition-all" id="t2-600">10 分鐘</button>
+              <button onclick="openCustomTimeModal(2)" class="time-btn-2 py-2 px-3 rounded-xl border-2 border-orange-200 text-orange-800 font-bold text-lg hover:bg-orange-50 active:bg-orange-100 transition-all" id="t2-custom">✏️ 自訂</button>
+            </div>
+
+            <!-- 計時倒數顯示 -->
+            <div class="bg-orange-50 rounded-2xl p-4 text-center border border-orange-200">
+              <p class="text-sm text-orange-700 font-bold">剩餘時間</p>
+              <p id="timer-display-2" class="text-5xl font-mono font-black text-orange-600 my-1">03:00</p>
+              <div class="flex gap-2 justify-center mt-2">
+                <button id="play-btn-2" onclick="toggleTimer(2)" class="bg-orange-500 hover:bg-orange-600 text-white font-bold px-4 py-2 rounded-xl text-md flex items-center gap-1 active:scale-95 transition-all shadow-sm">
+                  <span id="play-icon-2">▶️</span> <span id="play-text-2">開始計時</span>
+                </button>
+                <button onclick="resetTimer(2)" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-4 py-2 rounded-xl text-md active:scale-95 transition-all">
+                  🔄 重設
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 說明 -->
+          <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 text-amber-900">
+            <h4 class="font-bold text-lg mb-1">💡 聯想遊戲規則：</h4>
+            <p class="text-md leading-relaxed" id="rules-text-2">
+              畫面上會隨機出現一個<span class="underline decoration-wavy decoration-orange-500 font-extrabold">注音符號</span>或<span class="underline decoration-wavy decoration-orange-500 font-extrabold">主題</span>。請試著大聲說出所有以此讀音開頭，或符合此主題的詞語！可以由家人陪伴輸入記錄下來喔！
+            </p>
+          </div>
+        </div>
+
+        <!-- 右側遊戲主畫面 -->
+        <div class="lg:col-span-8 bg-white p-6 md:p-8 rounded-3xl custom-shadow border-2 border-orange-100 flex flex-col justify-between min-h-[450px]">
+          
+          <!-- 題目生成區 -->
+          <div class="text-center space-y-4">
+            <span id="prompt-type-badge" class="text-md font-bold text-orange-700 bg-orange-50 px-4 py-1.5 rounded-full border border-orange-200">注音聯想</span>
+            <div class="flex items-center justify-center gap-4 mt-2">
+              <span id="prompt-word-2" class="text-5xl md:text-6xl font-extrabold text-slate-800 tracking-wider">ㄓ</span>
+              <button onclick="speakCurrentPrompt(2)" class="bg-orange-100 hover:bg-orange-200 text-orange-800 p-3 rounded-full text-2xl active:scale-90 transition-all" title="語音讀音">
+                🔊
+              </button>
+            </div>
+            <div>
+              <button onclick="generateNewPrompt(2)" class="bg-amber-400 hover:bg-amber-500 text-amber-950 font-black px-6 py-3 rounded-2xl text-xl shadow-md active:scale-95 transition-all flex items-center gap-2 mx-auto">
+                🎲 換個新題目
+              </button>
+            </div>
+          </div>
+
+          <!-- 輸入記錄區 -->
+          <div class="my-8 bg-orange-50/50 p-6 rounded-2xl border border-dashed border-orange-300 space-y-4">
+            <div class="flex flex-col md:flex-row gap-3">
+              <input type="text" id="user-input-2" placeholder="長者說出什麼詞？在這裡記錄..." class="flex-grow p-4 text-2xl border-2 border-orange-300 rounded-2xl focus:outline-none focus:border-orange-500 shadow-sm" onkeydown="if(event.key==='Enter') submitAssociation()">
+              <button onclick="submitAssociation()" class="bg-orange-500 hover:bg-orange-600 text-white font-extrabold px-8 py-4 rounded-2xl text-xl shadow-md active:scale-95 transition-all">
+                記錄並加分
+              </button>
+            </div>
+            <p id="feedback-message-2" class="text-center text-lg font-bold min-h-[2rem] text-slate-600"></p>
+          </div>
+
+          <!-- 聯想詞語列表 -->
+          <div class="space-y-2">
+            <div class="flex justify-between items-center">
+              <h4 class="text-lg font-bold text-slate-700">🗣️ 我們想到的好詞：</h4>
+              <span class="bg-orange-500 text-white font-bold px-3 py-1 rounded-full text-md" id="chain-count-2">累計：0 個詞</span>
+            </div>
+            <div id="chain-history-2" class="flex flex-wrap gap-2 items-center p-4 bg-slate-50 rounded-2xl border border-slate-200 min-h-[80px] max-h-[160px] overflow-y-auto">
+              <span class="text-slate-400 text-md">等待您想出第一個答案...</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- 自訂時間對話框 (Custom Modal) -->
+  <div id="custom-time-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-6">
+      <div class="text-center">
+        <span class="text-5xl">⏰</span>
+        <h3 class="text-2xl font-black text-slate-800 mt-2">設定自訂遊玩時間</h3>
+        <p class="text-slate-500 mt-1">請輸入您想要挑戰的分鐘數</p>
+      </div>
+      <div class="space-y-2">
+        <label for="custom-minutes-input" class="block font-bold text-slate-700 text-lg">分鐘 (1 ~ 60 分鐘)：</label>
+        <input type="number" id="custom-minutes-input" min="1" max="60" value="5" class="w-full p-4 text-2xl border-2 border-slate-300 rounded-2xl text-center focus:outline-none focus:border-amber-500 font-bold">
+      </div>
+      <div class="flex gap-3">
+        <button onclick="closeCustomTimeModal()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold py-3 rounded-2xl text-lg active:scale-95 transition-all">
+          取消
+        </button>
+        <button onclick="saveCustomTime()" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-3 rounded-2xl text-lg shadow-md active:scale-95 transition-all">
+          確認設定
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 提示警告對話框 (寬容確認) -->
+  <div id="lenient-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-6">
+      <div class="text-center">
+        <span class="text-5xl">💡</span>
+        <h3 class="text-2xl font-black text-slate-800 mt-2" id="lenient-title">字音或字形檢查</h3>
+        <p class="text-slate-600 text-xl leading-relaxed mt-4" id="lenient-description">
+          <!-- 動態插入 -->
+        </p>
+      </div>
+      <div class="flex gap-3">
+        <button onclick="closeLenientModal(false)" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold py-4 rounded-2xl text-xl active:scale-95 transition-all">
+          重新輸入
+        </button>
+        <button onclick="closeLenientModal(true)" class="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold py-4 rounded-2xl text-xl shadow-md active:scale-95 transition-all">
+          這樣也可以！直接過關
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 時間到對話框 -->
+  <div id="timeup-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 hidden">
+    <div class="bg-white rounded-3xl max-w-md w-full p-8 shadow-2xl space-y-6 text-center">
+      <div>
+        <span class="text-7xl">🎉</span>
+        <h3 class="text-3xl font-black text-amber-600 mt-4">時間到囉！</h3>
+        <p class="text-slate-600 text-2xl font-bold mt-2" id="timeup-summary">您這次總共想到了 0 個詞語！</p>
+        <p class="text-emerald-600 text-xl font-bold mt-2">動動腦筋，身心健康！您太棒了！👏</p>
+      </div>
+      <button onclick="closeTimeUpModal()" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-4 rounded-2xl text-xl shadow-md active:scale-95 transition-all">
+        太棒了！確認
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ---------------- 全域狀態 ----------------
+    let currentTab = 1; // 1 = 詞語接龍, 2 = 語音語義聯想
+    let fontSizeLevel = 2; // 0=小, 1=正常, 2=大, 3=特大
+
+    // 遊戲 1 (接龍) 狀態
+    let g1TimeTotal = 300; // 預設 5 分鐘
+    let g1TimeRemaining = 300;
+    let g1TimerInterval = null;
+    let g1IsRunning = false;
+    let g1CurrentWord = "窗戶";
+    let g1Chain = [];
+
+    // 遊戲 2 (聯想) 狀態
+    let g2TimeTotal = 180; // 預設 3 分鐘
+    let g2TimeRemaining = 180;
+    let g2TimerInterval = null;
+    let g2IsRunning = false;
+    let g2CurrentPrompt = { type: 'phonetic', val: 'ㄓ' };
+    let g2Answers = [];
+
+    // 詞庫定義
+    const G1_PROMPTS = [
+      "窗戶", "太陽", "蘋果", "飛機", "海洋", "音樂", "森林", "故事", "快樂", 
+      "健康", "花朵", "學校", "茶葉", "高山", "溫暖", "微風", "家庭", "旅行", 
+      "運動", "彩色", "河流", "幸福", "希望", "月亮", "光明", "和平", "微風"
+    ];
+
+    const G2_PHONETICS = [
+      "ㄅ", "ㄆ", "ㄇ", "ㄈ", "ㄉ", "ㄊ", "ㄋ", "ㄌ", "ㄍ", "ㄎ", "ㄏ", "ㄐ", "ㄑ", "ㄒ", "ㄓ", "ㄔ", "ㄕ", "ㄖ", "ㄗ", "ㄘ", "ㄙ", "ㄚ", "ㄛ", "ㄜ", "ㄞ", "ㄟ", "ㄠ", "ㄡ", "ㄢ", "ㄣ", "ㄤ", "ㄥ"
+    ];
+
+    const G2_THEMES = [
+      "蔬菜", "水果", "常見動物", "交通工具", "顏色名稱", "廚房用品", "運動項目", "各種職業", 
+      "台灣的地名", "好吃的點心", "日常飲料", "身體部位", "家裡的家具", "海裡的生物", "花草樹木"
+    ];
+
+    // 暫存用於「寬容確認」的單字
+    let pendingWordToConfirm = "";
+
+    // ---------------- 音效合成器 (Web Audio API) ----------------
+    // 答對的清脆叮咚聲
+    function playSuccessSound() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'sine';
+        
+        // 快速雙音階，清脆動聽
+        osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
+        osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.12); // E5
+        osc.frequency.setValueAtTime(783.99, ctx.currentTime + 0.24); // G5
+        
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.6);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.6);
+      } catch (e) {
+        console.log("Audio Web API not supported or user interaction blocked");
+      }
+    }
+
+    // 倒數結束的歡呼小音樂
+    function playFinishSound() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const playTone = (freq, start, duration) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.1, start);
+          gain.gain.exponentialRampToValueAtTime(0.01, start + duration);
+          osc.start(start);
+          osc.stop(start + duration);
+        };
+        const now = ctx.currentTime;
+        playTone(523.25, now, 0.2); // C5
+        playTone(659.25, now + 0.2, 0.2); // E5
+        playTone(783.99, now + 0.4, 0.2); // G5
+        playTone(1046.5, now + 0.6, 0.5); // C6
+      } catch (e) {
+        console.log("Audio failed to play");
+      }
+    }
+
+    // ---------------- 語音朗讀助手 (TTS) ----------------
+    function speakText(text) {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel(); // 停止目前所有朗讀
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'zh-TW';
+        utterance.rate = 0.75; // 稍微放慢，迎合長者的聽力
+        utterance.pitch = 1.0;
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+
+    function speakCurrentPrompt(gameNum) {
+      if (gameNum === 1) {
+        speakText("目前的題目是：" + g1CurrentWord + "。請輸入下一個詞。");
+      } else {
+        if (g2CurrentPrompt.type === 'phonetic') {
+          speakText("注音聯想。請大聲說出開頭是，" + g2CurrentPrompt.val + "，的詞語。");
+        } else {
+          speakText("主題聯想。請大聲說出和，" + g2CurrentPrompt.val + "，有關的東西。");
+        }
+      }
+    }
+
+    // ---------------- 字體大小調整 ----------------
+    const FONT_CLASSES = ["text-base", "text-lg", "text-xl", "text-2xl", "text-3xl"];
+    const FONT_LABELS = ["微小", "普通", "放大", "特大"];
+
+    function changeFontSize(delta) {
+      if (delta > 0 && fontSizeLevel < 3) {
+        fontSizeLevel++;
+      } else if (delta < 0 && fontSizeLevel > 0) {
+        fontSizeLevel--;
+      }
+      updateFontSizeUI();
+    }
+
+    function updateFontSizeUI() {
+      // 更新指示器
+      document.getElementById('font-size-indicator').innerText = FONT_LABELS[fontSizeLevel];
+
+      // 對主要的文字元件動態修改字體大小
+      const sizeClass = FONT_CLASSES[fontSizeLevel + 1]; // 偏移對應
+
+      // 說明文字與輸入框、歷史紀錄字體
+      const targets = [
+        document.getElementById('rules-text-1'),
+        document.getElementById('rules-text-2'),
+        document.getElementById('user-input-1'),
+        document.getElementById('user-input-2'),
+        document.getElementById('chain-history-1'),
+        document.getElementById('chain-history-2'),
+        document.getElementById('feedback-message-1'),
+        document.getElementById('feedback-message-2')
+      ];
+
+      targets.forEach(t => {
+        if (!t) return;
+        // 移除舊的字體 class
+        FONT_CLASSES.forEach(c => t.classList.remove(c));
+        // 加入新的
+        t.classList.add(sizeClass);
+      });
+    }
+
+    // ---------------- 標籤切換 ----------------
+    function switchGame(tabNum) {
+      currentTab = tabNum;
+      
+      const tab1 = document.getElementById('tab-game1');
+      const tab2 = document.getElementById('tab-game2');
+      const container1 = document.getElementById('game1-container');
+      const container2 = document.getElementById('game2-container');
+
+      if (tabNum === 1) {
+        // 切到接龍
+        tab1.className = "py-4 px-4 rounded-xl text-center font-extrabold text-xl md:text-2xl transition-all flex flex-col md:flex-row items-center justify-center gap-2 bg-emerald-500 text-white shadow-md";
+        tab2.className = "py-4 px-4 rounded-xl text-center font-extrabold text-xl md:text-2xl transition-all flex flex-col md:flex-row items-center justify-center gap-2 text-amber-800 hover:bg-amber-200/50";
+        container1.classList.remove('hidden');
+        container2.classList.add('hidden');
+        speakText("來到詞語接龍，請準備開始！");
+      } else {
+        // 切到聯想
+        tab2.className = "py-4 px-4 rounded-xl text-center font-extrabold text-xl md:text-2xl transition-all flex flex-col md:flex-row items-center justify-center gap-2 bg-orange-500 text-white shadow-md";
+        tab1.className = "py-4 px-4 rounded-xl text-center font-extrabold text-xl md:text-2xl transition-all flex flex-col md:flex-row items-center justify-center gap-2 text-amber-800 hover:bg-amber-200/50";
+        container2.classList.remove('hidden');
+        container1.classList.add('hidden');
+        speakText("來到語音、語義聯想，請準備開始！");
+      }
+      updateFontSizeUI();
+    }
+
+    // ---------------- 計時器系統 ----------------
+    function formatTime(seconds) {
+      const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+      const s = (seconds % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function setTimer(gameNum, seconds) {
+      // 移除同關卡所有時間按鈕的 active 樣式
+      const btns = document.querySelectorAll(`.time-btn-${gameNum}`);
+      btns.forEach(btn => btn.classList.remove('bg-emerald-100', 'bg-orange-100', 'border-emerald-400', 'border-orange-400'));
+
+      // 暫停目前的計時器
+      pauseTimer(gameNum);
+
+      if (gameNum === 1) {
+        g1TimeTotal = seconds;
+        g1TimeRemaining = seconds;
+        document.getElementById('timer-display-1').innerText = formatTime(seconds);
+        // 設定點選效果
+        const targetBtn = document.getElementById(`t1-${seconds}`);
+        if (targetBtn) targetBtn.classList.add('bg-emerald-100', 'border-emerald-400');
+      } else {
+        g2TimeTotal = seconds;
+        g2TimeRemaining = seconds;
+        document.getElementById('timer-display-2').innerText = formatTime(seconds);
+        const targetBtn = document.getElementById(`t2-${seconds}`);
+        if (targetBtn) targetBtn.classList.add('bg-orange-100', 'border-orange-400');
+      }
+    }
+
+    function toggleTimer(gameNum) {
+      if (gameNum === 1) {
+        if (g1IsRunning) {
+          pauseTimer(1);
+        } else {
+          startTimer(1);
+        }
+      } else {
+        if (g2IsRunning) {
+          pauseTimer(2);
+        } else {
+          startTimer(2);
+        }
+      }
+    }
+
+    function startTimer(gameNum) {
+      if (gameNum === 1) {
+        g1IsRunning = true;
+        document.getElementById('play-text-1').innerText = "暫停計時";
+        document.getElementById('play-icon-1').innerText = "⏸️";
+        
+        g1TimerInterval = setInterval(() => {
+          g1TimeRemaining--;
+          document.getElementById('timer-display-1').innerText = formatTime(g1TimeRemaining);
+          if (g1TimeRemaining <= 0) {
+            triggerTimeUp(1);
+          }
+        }, 1000);
+      } else {
+        g2IsRunning = true;
+        document.getElementById('play-text-2').innerText = "暫停計時";
+        document.getElementById('play-icon-2').innerText = "⏸️";
+
+        g2TimerInterval = setInterval(() => {
+          g2TimeRemaining--;
+          document.getElementById('timer-display-2').innerText = formatTime(g2TimeRemaining);
+          if (g2TimeRemaining <= 0) {
+            triggerTimeUp(2);
+          }
+        }, 1000);
+      }
+    }
+
+    function pauseTimer(gameNum) {
+      if (gameNum === 1) {
+        g1IsRunning = false;
+        clearInterval(g1TimerInterval);
+        document.getElementById('play-text-1').innerText = "繼續計時";
+        document.getElementById('play-icon-1').innerText = "▶️";
+      } else {
+        g2IsRunning = false;
+        clearInterval(g2TimerInterval);
+        document.getElementById('play-text-2').innerText = "繼續計時";
+        document.getElementById('play-icon-2').innerText = "▶️";
+      }
+    }
+
+    function resetTimer(gameNum) {
+      pauseTimer(gameNum);
+      if (gameNum === 1) {
+        g1TimeRemaining = g1TimeTotal;
+        document.getElementById('timer-display-1').innerText = formatTime(g1TimeRemaining);
+        document.getElementById('play-text-1').innerText = "開始計時";
+      } else {
+        g2TimeRemaining = g2TimeTotal;
+        document.getElementById('timer-display-2').innerText = formatTime(g2TimeRemaining);
+        document.getElementById('play-text-2').innerText = "開始計時";
+      }
+    }
+
+    // 自訂時間對話框控制
+    let activeCustomTimeGame = 1;
+    function openCustomTimeModal(gameNum) {
+      activeCustomTimeGame = gameNum;
+      document.getElementById('custom-time-modal').classList.remove('hidden');
+    }
+
+    function closeCustomTimeModal() {
+      document.getElementById('custom-time-modal').classList.add('hidden');
+    }
+
+    function saveCustomTime() {
+      const inputVal = parseInt(document.getElementById('custom-minutes-input').value);
+      if (isNaN(inputVal) || inputVal < 1 || inputVal > 60) {
+        alert("請輸入 1 到 60 之間的分鐘數喔！");
+        return;
+      }
+      
+      const secs = inputVal * 60;
+      setTimer(activeCustomTimeGame, secs);
+
+      // 替換自訂按鈕文字
+      const customBtn = document.getElementById(`t${activeCustomTimeGame}-custom`);
+      customBtn.innerText = `✏️ ${inputVal}分鐘`;
+      customBtn.classList.add(activeCustomTimeGame === 1 ? 'bg-emerald-100' : 'bg-orange-100');
+
+      closeCustomTimeModal();
+    }
+
+    function triggerTimeUp(gameNum) {
+      pauseTimer(gameNum);
+      playFinishSound();
+      
+      const count = gameNum === 1 ? g1Chain.length : g2Answers.length;
+      document.getElementById('timeup-summary').innerText = `您這次總共答對了 ${count} 個詞語！`;
+      document.getElementById('timeup-modal').classList.remove('hidden');
+      
+      // 慶祝撒花
+      confetti({
+        particleCount: 150,
+        spread: 80,
+        origin: { y: 0.6 }
+      });
+    }
+
+    function closeTimeUpModal() {
+      document.getElementById('timeup-modal').classList.add('hidden');
+    }
+
+
+    // ---------------- 題目生成系統 ----------------
+    function generateNewPrompt(gameNum) {
+      if (gameNum === 1) {
+        // 隨機選一個新起始詞
+        let rIndex;
+        do {
+          rIndex = Math.floor(Math.random() * G1_PROMPTS.length);
+        } while (G1_PROMPTS[rIndex] === g1CurrentWord);
+        
+        g1CurrentWord = G1_PROMPTS[rIndex];
+        document.getElementById('prompt-word-1').innerText = g1CurrentWord;
+        
+        // 重設目前的接龍隊伍
+        g1Chain = [];
+        updateChainUI(1);
+        
+        showFeedback(1, "新題目準備好囉！請在下方輸入第一個詞...", "text-emerald-600");
+        speakText("新題目是：" + g1CurrentWord);
+      } else {
+        // 隨機選擇注音或主題
+        const isPhonetic = Math.random() < 0.5;
+        const badge = document.getElementById('prompt-type-badge');
+        const displayWord = document.getElementById('prompt-word-2');
+
+        if (isPhonetic) {
+          const char = G2_PHONETICS[Math.floor(Math.random() * G2_PHONETICS.length)];
+          g2CurrentPrompt = { type: 'phonetic', val: char };
+          badge.innerText = "注音聯想";
+          badge.className = "text-md font-bold text-orange-700 bg-orange-50 px-4 py-1.5 rounded-full border border-orange-200";
+          displayWord.innerText = char;
+          speakText("請想出，" + char + "，開頭的詞語");
+        } else {
+          const theme = G2_THEMES[Math.floor(Math.random() * G2_THEMES.length)];
+          g2CurrentPrompt = { type: 'theme', val: theme };
+          badge.innerText = "主題聯想";
+          badge.className = "text-md font-bold text-amber-700 bg-amber-50 px-4 py-1.5 rounded-full border border-amber-200";
+          displayWord.innerText = theme;
+          speakText("請想出屬於，" + theme + "，的東西");
+        }
+
+        g2Answers = [];
+        updateChainUI(2);
+        showFeedback(2, "題目切換囉！快寫下您聯想到的好點子！", "text-orange-600");
+      }
+    }
+
+
+    // ---------------- 遊戲核心邏輯 ----------------
+
+    // 顯示反饋文字
+    function showFeedback(gameNum, text, colorClass) {
+      const el = document.getElementById(`feedback-message-${gameNum}`);
+      el.className = `text-center text-lg font-bold min-h-[2rem] ${colorClass} transition-all`;
+      el.innerText = text;
+    }
+
+    // 寬容提醒 Dialog 控制
+    function openLenientModal(description) {
+      document.getElementById('lenient-description').innerHTML = description;
+      document.getElementById('lenient-modal').classList.remove('hidden');
+    }
+
+    function closeLenientModal(accept) {
+      document.getElementById('lenient-modal').classList.add('hidden');
+      if (accept) {
+        addWordToChain(pendingWordToConfirm);
+      } else {
+        document.getElementById('user-input-1').focus();
+      }
+      pendingWordToConfirm = "";
+    }
+
+    // **1. 詞語接龍送出**
+    function submitWordChain() {
+      const inputEl = document.getElementById('user-input-1');
+      const text = inputEl.value.trim();
+      
+      if (!text) {
+        showFeedback(1, "⚠️ 您還沒有輸入任何詞語喔！", "text-red-500");
+        return;
+      }
+      if (text.length < 2) {
+        showFeedback(1, "⚠️ 詞語長度至少要兩個字喔！", "text-red-500");
+        return;
+      }
+
+      // 如果這是第一個詞，與起始題目比較
+      // 否則與接龍最後一個詞比較
+      const compareWord = g1Chain.length > 0 ? g1Chain[g1Chain.length - 1] : g1CurrentWord;
+      const lastChar = compareWord.slice(-1);
+      const firstChar = text.charAt(0);
+
+      if (lastChar === firstChar) {
+        // 精確字形匹配
+        addWordToChain(text);
+        inputEl.value = "";
+      } else {
+        // 寬容同音判斷（提供提示但允許手動覆蓋）
+        pendingWordToConfirm = text;
+        const msg = `
+          上一字最後是『<strong class="text-emerald-600 text-2xl">${lastChar}</strong>』，<br>
+          您輸入的是『<strong class="text-orange-600 text-2xl">${text}</strong>』（開頭是『${firstChar}』）。<br><br>
+          <span class="text-md text-slate-500 block bg-amber-50 p-3 rounded-xl border">💡 如果拼音讀音相同（例如：窗「戶」 ➔ 「護」照），在接龍裡也是可以算對的唷！</span>
+        `;
+        openLenientModal(msg);
+        inputEl.value = "";
+      }
+    }
+
+    function addWordToChain(word) {
+      g1Chain.push(word);
+      updateChainUI(1);
+      playSuccessSound();
+      showFeedback(1, `🎉 太棒了！成功接上了「${word}」！`, "text-emerald-600");
+      
+      // 隔 3 個詞撒花一下，提供成就感
+      if (g1Chain.length % 3 === 0) {
+        confetti({ particleCount: 50, spread: 40 });
+      }
+
+      // 自動將計時器開啟（如果還沒開）
+      if (!g1IsRunning && g1TimeRemaining > 0) {
+        toggleTimer(1);
+      }
+    }
+
+    // **2. 語音語義聯想送出**
+    function submitAssociation() {
+      const inputEl = document.getElementById('user-input-2');
+      const text = inputEl.value.trim();
+
+      if (!text) {
+        showFeedback(2, "⚠️ 陪伴者或長者請先輸入詞彙喔！", "text-red-500");
+        return;
+      }
+
+      if (g2Answers.includes(text)) {
+        showFeedback(2, "💡 這個詞語已經說過囉，試試別的！", "text-amber-600");
+        return;
+      }
+
+      g2Answers.push(text);
+      updateChainUI(2);
+      playSuccessSound();
+      showFeedback(2, `🎉 厲害！聯想到「${text}」！加一分！`, "text-orange-600");
+
+      if (g2Answers.length % 3 === 0) {
+        confetti({ particleCount: 50, spread: 40 });
+      }
+
+      inputEl.value = "";
+      inputEl.focus();
+
+      // 自動將計時器開啟
+      if (!g2IsRunning && g2TimeRemaining > 0) {
+        toggleTimer(2);
+      }
+    }
+
+    // **更新 UI 上的紀錄列表**
+    function updateChainUI(gameNum) {
+      if (gameNum === 1) {
+        const historyEl = document.getElementById('chain-history-1');
+        const countEl = document.getElementById('chain-count-1');
+        
+        countEl.innerText = `累計：${g1Chain.length} 個詞`;
+
+        if (g1Chain.length === 0) {
+          historyEl.innerHTML = `<span class="text-slate-400 text-md">等待您輸入第一個詞來開始接龍...</span>`;
+          return;
+        }
+
+        let html = `<span class="bg-slate-200 text-slate-800 px-3 py-1.5 rounded-xl font-bold text-lg">${g1CurrentWord}</span>`;
+        g1Chain.forEach((word) => {
+          html += `
+            <span class="text-emerald-500 font-extrabold text-2xl mx-1">➔</span>
+            <span class="bg-emerald-500 text-white px-3 py-1.5 rounded-xl font-extrabold text-lg shadow-sm">${word}</span>
+          `;
+        });
+        historyEl.innerHTML = html;
+        // 自動捲動到最右側
+        historyEl.scrollLeft = historyEl.scrollWidth;
+      } else {
+        const historyEl = document.getElementById('chain-history-2');
+        const countEl = document.getElementById('chain-count-2');
+
+        countEl.innerText = `累計：${g2Answers.length} 個詞`;
+
+        if (g2Answers.length === 0) {
+          historyEl.innerHTML = `<span class="text-slate-400 text-md">等待您想出第一個答案...</span>`;
+          return;
+        }
+
+        let html = "";
+        g2Answers.forEach((ans, i) => {
+          html += `
+            <div class="flex items-center gap-1 bg-orange-100 border border-orange-200 text-orange-950 px-4 py-2 rounded-2xl font-bold text-lg shadow-sm">
+              <span class="bg-orange-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs">${i + 1}</span>
+              <span>${ans}</span>
+            </div>
+          `;
+        });
+        historyEl.innerHTML = html;
+        historyEl.scrollTop = historyEl.scrollHeight;
+      }
+    }
+
+    // ---------------- 初始化 ----------------
+    window.onload = function() {
+      // 預設設定計時器
+      setTimer(1, 300);
+      setTimer(2, 180);
+
+      // 初次字體設定
+      updateFontSizeUI();
+
+      // 親切語音迎接
+      setTimeout(() => {
+        speakText("歡迎來到樂活腦力大作戰！我們今天先來玩詞語接龍，請看題目。");
+      }, 800);
+    };
+
+  </script>
+</body>
+</html>
